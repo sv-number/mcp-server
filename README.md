@@ -100,5 +100,6 @@ permanent number to hold a conversation wants a carrier product instead.
 - The same product as a markdown skill: https://github.com/sv-number/skills
 - API reference: https://sms-verification-number.com/en/api-sms-activate/
 - Coverage and prices: https://sms-verification-number.com/en/number-for-ai-agents/
+- Browser extension: get a number and insert the SMS code into signup forms. Install from Chrome Web Store: https://chromewebstore.google.com/detail/hideihfncekabkmpilfonfanhjbdjmhh
 
 MIT. The service behind it is commercial.

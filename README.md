@@ -43,6 +43,31 @@ yet: generate it on the profile page first. The balance has to be
 funded, apart from the SVFREE start number. The key is read from the environment and never
 leaves the process, no tool returns it and no error message quotes it.
 
+## Vercel AI SDK
+
+The same tools work outside MCP, as a ToolSet for the Vercel AI SDK:
+
+```bash
+npm i sv-number-mcp ai
+```
+
+```ts
+import { generateText, isStepCount } from "ai";
+import { svNumberTools } from "sv-number-mcp/ai-sdk";
+
+const { text } = await generateText({
+  model,
+  tools: svNumberTools(),
+  stopWhen: isStepCount(10),
+  prompt: "Check the balance and list the countries.",
+});
+```
+
+`svNumberTools({ apiKey })` takes the key directly; without the option the tools read
+`SVN_API_KEY` from the environment. Each tool returns a plain value, and an API failure
+comes back as `{ error: message }` instead of an exception, so the model can read it and
+decide what to do next. Importing `sv-number-mcp/ai-sdk` does not start the MCP server.
+
 ## Tools
 
 | Tool | What it does |

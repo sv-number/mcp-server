@@ -1,6 +1,6 @@
 {
   "name": "sv-number-mcp",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "mcpName": "io.github.sv-number/mcp-server",
   "description": "Phone numbers for AI agents: order a private number in any country, read the SMS verification code, hand it back.",
   "license": "MIT",
@@ -13,6 +13,13 @@
     "url": "https://github.com/sv-number/mcp-server/issues"
   },
   "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./ai-sdk": {
+      "types": "./dist/ai-sdk.d.ts",
+      "default": "./dist/ai-sdk.js"
+    }
+  },
   "bin": {
     "sv-number-mcp": "dist/index.js"
   },
@@ -31,8 +38,17 @@
     "@modelcontextprotocol/sdk": "^1.0.0",
     "zod": "^3.23.8"
   },
+  "peerDependencies": {
+    "ai": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "ai": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "ai": "^7.1.1",
     "typescript": "^5.5.0"
   },
   "keywords": [

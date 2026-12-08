@@ -40,8 +40,11 @@ function explain(reply: string): string {
   return ERRORS[head] ?? `The API answered: ${reply}`;
 }
 
-export async function call(action: string, params: Record<string, string | number> = {}): Promise<string> {
-  const key = process.env.SVN_API_KEY;
+// `key` lets a caller pass the key explicitly (the AI SDK entry point); without it the
+// environment is used, as before. The key goes into the request URL only, never into a
+// return value or an error message.
+export async function call(action: string, params: Record<string, string | number> = {},
+                           key = process.env.SVN_API_KEY): Promise<string> {
   if (!key) throw new Error("SVN_API_KEY is not set in the environment.");
 
   const query = new URLSearchParams({ api_key: key, action, lang: LANG });
@@ -54,14 +57,16 @@ export async function call(action: string, params: Record<string, string | numbe
 
 /** Calls an action that must answer with `marker`, and returns the reply. */
 export async function expect(marker: string, action: string,
-                             params: Record<string, string | number> = {}): Promise<string> {
-  const reply = await call(action, params);
+                             params: Record<string, string | number> = {},
+                             key?: string): Promise<string> {
+  const reply = await call(action, params, key);
   if (!reply.startsWith(marker)) throw new ApiError(reply.split(":")[0], explain(reply));
   return reply;
 }
 
-export async function json<T>(action: string, params: Record<string, string | number> = {}): Promise<T> {
-  const reply = await call(action, params);
+export async function json<T>(action: string, params: Record<string, string | number> = {},
+                              key?: string): Promise<T> {
+  const reply = await call(action, params, key);
   try {
     return JSON.parse(reply) as T;
   } catch {

@@ -67,7 +67,7 @@ export const TOOLS: ToolDef[] = [
       // getBalance answers with a bare number, not with a marker
       const reply = await call("getBalance", {}, key);
       const balance = Number(reply);
-      if (Number.isNaN(balance)) throw new ApiError(reply.split(":")[0], reply);
+      if (Number.isNaN(balance)) throw new ApiError(reply.split(":")[0], reply.slice(0, 300));
       return { balance, currency: process.env.SVN_LANG === "ru" ? "RUB" : "USD" };
     },
   },
@@ -167,7 +167,7 @@ export const TOOLS: ToolDef[] = [
         if (reply === "STATUS_CANCEL") return { code: null, state: "cancelled",
           next: "The activation is over and the money is back on the balance. Order a fresh "
               + "number instead of calling this id again." };
-        if (!reply.startsWith("STATUS_")) throw new ApiError(reply.split(":")[0], reply);
+        if (!reply.startsWith("STATUS_")) throw new ApiError(reply.split(":")[0], reply.slice(0, 300));
         await new Promise((resolve) => setTimeout(resolve, pollSeconds * 1000));
       }
       return { code: null, state: "timeout",
@@ -215,8 +215,8 @@ export const TOOLS: ToolDef[] = [
       + "secret. Runs locally by RFC 6238: the secret never leaves this machine.",
     schema: {
       secret: z.string().describe("Base32 secret shown when 2FA was enabled"),
-      digits: z.number().int().default(6),
-      period: z.number().int().default(30),
+      digits: z.number().int().min(6).max(10).default(6),
+      period: z.number().int().min(15).max(120).default(30),
       algorithm: z.enum(["sha1", "sha256", "sha512"]).default("sha1"),
     },
     run: async ({ secret, digits, period, algorithm }) =>

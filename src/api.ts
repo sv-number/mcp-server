@@ -7,6 +7,17 @@ const BASE = process.env.SVN_API_BASE
   ?? "https://sms-verification-number.com/stubs/handler_api";
 const LANG = process.env.SVN_LANG ?? "en";
 
+// The API key rides in the query string of every request, so the base URL is a
+// security boundary: anything but https to the expected host would ship the key
+// in cleartext or straight to an attacker host. The key is never echoed here.
+const BASE_URL = new URL(BASE);
+if (BASE_URL.protocol !== "https:"
+    || !(BASE_URL.hostname === "sms-verification-number.com"
+         || BASE_URL.hostname.endsWith(".sms-verification-number.com"))) {
+  throw new Error("SVN_API_BASE must be an https URL on sms-verification-number.com "
+    + "(subdomains allowed). Refusing to start: the API key travels in every request URL.");
+}
+
 export class ApiError extends Error {
   constructor(public marker: string, message: string) {
     super(message);
@@ -37,7 +48,9 @@ const ERRORS: Record<string, string> = {
 
 function explain(reply: string): string {
   const head = reply.split(":")[0];
-  return ERRORS[head] ?? `The API answered: ${reply}`;
+  // the reply is provider-controlled text landing in an agent's context: cap it
+  // so a hostile or broken upstream cannot flood or instruct the model
+  return ERRORS[head] ?? `The API answered: ${reply.slice(0, 300)}`;
 }
 
 // `key` lets a caller pass the key explicitly (the AI SDK entry point); without it the
@@ -50,7 +63,16 @@ export async function call(action: string, params: Record<string, string | numbe
   const query = new URLSearchParams({ api_key: key, action, lang: LANG });
   for (const [name, value] of Object.entries(params)) query.set(name, String(value));
 
-  const response = await fetch(`${BASE}?${query}`, { headers: { Accept: "*/*" } });
+  let response: Response;
+  try {
+    // redirect "error": a 30x to http or a foreign host would carry the key out
+    response = await fetch(`${BASE_URL}?${query}`, { headers: { Accept: "*/*" },
+                                                     redirect: "error" });
+  } catch {
+    // never rethrow the raw error: runtimes are free to quote the request URL
+    // (with the api_key in the query) in fetch failure messages
+    throw new Error("Network error reaching the SV Number API.");
+  }
   if (!response.ok) throw new Error(`HTTP ${response.status} from the API.`);
   return (await response.text()).trim();
 }
@@ -74,4 +96,8 @@ export async function json<T>(action: string, params: Record<string, string | nu
   }
 }
 
-export const pollSeconds = Number(process.env.SVN_POLL_SECONDS ?? 4);
+// "4s", "" or "0" would collapse wait_for_code into a setTimeout(0) hammer loop
+// against the API (REQUEST_LIMIT, then BANNED); clamp to a sane integer range.
+const POLL = Number(process.env.SVN_POLL_SECONDS ?? 4);
+export const pollSeconds = Number.isFinite(POLL) && POLL >= 2 && POLL <= 60
+  ? Math.floor(POLL) : 4;

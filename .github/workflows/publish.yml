@@ -15,20 +15,26 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # a manual dispatch selects a branch, not a tag: refuse to publish from it
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      id-token: write   # OIDC for npm trusted publishing
+      contents: read
     steps:
-      - uses: actions/checkout@v6
+      # pinned by commit SHA (mutable tags get re-pointed on compromise);
+      # Dependabot github-actions updates keep these current
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (v6)
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (v6)
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
           package-manager-cache: false
 
       - name: npm new enough for trusted publishing (11.5.1+)
-        run: npm install -g npm@latest
+        run: npm install -g npm@12.2.3   # pinned: npm@latest is a mutable target
 
       - name: Version in tag, package.json and server.json agree
-        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           TAG="${GITHUB_REF#refs/tags/v}"
           PKG="$(node -p "require('./package.json').version")"
@@ -36,17 +42,65 @@ jobs:
           echo "tag=$TAG package=$PKG server=$SRV"
           test "$TAG" = "$PKG" && test "$TAG" = "$SRV"
 
-      - run: npm install
+      - run: npm ci   # enforce the lockfile; npm install may silently drift
       - run: npm run build
 
-      - name: Publish to npm
-        run: npm publish --access public
-
-      - name: Install mcp-publisher
+      - name: Publish to npm (idempotent)
         run: |
-          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          VERSION="$(node -p "require('./package.json').version")"
+          if npm view "sv-number-mcp@$VERSION" version >/dev/null 2>&1; then
+            echo "sv-number-mcp@$VERSION is already on npm, skipping publish."
+          else
+            npm publish --access public
+          fi
 
-      - name: Publish to the MCP Registry
+  registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      id-token: write   # MCP Registry GitHub-OIDC login
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (v6)
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0 (v6)
+        with:
+          node-version: "24"
+
+      - name: Wait until npm serves the new version
+        run: |
+          VERSION="$(node -p "require('./server.json').version")"
+          for i in $(seq 1 30); do
+            if npm view "sv-number-mcp@$VERSION" version >/dev/null 2>&1; then
+              echo "npm serves sv-number-mcp@$VERSION"
+              exit 0
+            fi
+            echo "waiting for npm propagation ($i/30)..."
+            sleep 20
+          done
+          echo "npm did not serve sv-number-mcp@$VERSION within 10 minutes" >&2
+          exit 1
+
+      - name: Install mcp-publisher (pinned, checksum-verified)
+        env:
+          MCP_PUBLISHER_VERSION: "1.8.23"   # pinned; bump deliberately together with the hash
+          # sha256 of mcp-publisher_linux_amd64.tar.gz v1.8.23, recorded here: a checksums file
+          # fetched from the same release would be swapped together with a swapped binary
+          MCP_PUBLISHER_SHA256: "d338561760933e87af6dfce4673b0b9e76d2bb7b954f8d090a9285a77a2d449c"
+        run: |
+          set -euo pipefail
+          F="mcp-publisher_linux_amd64.tar.gz"   # runs-on: ubuntu-latest (x86_64)
+          curl -fsSLO "https://github.com/modelcontextprotocol/registry/releases/download/v${MCP_PUBLISHER_VERSION}/$F"
+          echo "${MCP_PUBLISHER_SHA256}  $F" | sha256sum -c -
+          tar xzf "$F" mcp-publisher
+
+      - name: Publish to the MCP Registry (with retries)
         run: |
           ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          for i in 1 2 3 4 5; do
+            ./mcp-publisher publish && exit 0
+            echo "registry publish failed, retry $i/5 after 30s"
+            sleep 30
+          done
+          exit 1

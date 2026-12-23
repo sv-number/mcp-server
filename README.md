@@ -4,7 +4,7 @@ Phone numbers as tools. Your agent orders a private number in the country a serv
 expects, reads the SMS verification code straight from the API, and hands the number back.
 Nine tools over stdio, no SDK to learn.
 
-Free start: promo code SVFREE gives one free number per account. Enter it in the promo code field on your profile page (sms-verification-number.com/en/user/profile/), next to the API key, and click Apply. The code works for the first 1000 activations.
+Test balance: promo code SVTEST adds a small test balance to a new account, so you can try a number before topping up. Enter it in the Promo code field on your profile page (sms-verification-number.com/en/user/profile/) and click Apply.
 
 200+ countries, the widest coverage in this category. Every other claim on this page is
 checkable too, but this one takes a single call: run `list_countries` and count the rows.
@@ -40,7 +40,7 @@ Anything that reads a JSON config (Codex, Cursor, Claude Desktop):
 The key comes from [your profile](https://sms-verification-number.com/en/user/profile/)
 after [signup](https://sms-verification-number.com/en/register/). A new account has no key
 yet: generate it on the profile page first. The balance has to be
-funded, apart from the SVFREE start number. The key is read from the environment and never
+funded, beyond the SVTEST test balance. The key is read from the environment and never
 leaves the process, no tool returns it and no error message quotes it.
 
 ## Vercel AI SDK

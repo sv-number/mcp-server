@@ -43,6 +43,8 @@ jobs:
           test "$TAG" = "$PKG" && test "$TAG" = "$SRV"
 
       - run: npm ci   # enforce the lockfile; npm install may silently drift
+      - name: Check production dependencies for known vulnerabilities
+        run: npm audit --omit=dev --audit-level=low
       - run: npm run build
 
       - name: Publish to npm (idempotent)

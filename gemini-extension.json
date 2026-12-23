@@ -1,7 +1,7 @@
 {
   "name": "sv-number",
   "version": "1.0.3",
-  "description": "Phone numbers as tools for AI agents: order a private number, read the SMS verification code, hand the number back. Free start: promo code SVFREE gives one free number per account. Enter it on the top-up page in the coupon field. The code works for the first 1000 activations.",
+  "description": "Phone numbers as tools for AI agents: order a private number, read the SMS verification code, hand the number back. Promo code SVTEST adds a small test balance to a new account that you can spend on numbers. Enter it in the Promo code field on your profile page.",
   "mcpServers": {
     "sv-number": {
       "command": "npx",

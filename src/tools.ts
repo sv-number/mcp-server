@@ -61,7 +61,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_balance",
     description:
-      "Current account balance. Ordering a number needs a funded balance, apart from the free start number from promo code SVFREE.",
+      "Current account balance. Ordering a number needs a funded balance, beyond the small test balance from promo code SVTEST.",
     schema: {},
     run: async (_args, key) => {
       // getBalance answers with a bare number, not with a marker
